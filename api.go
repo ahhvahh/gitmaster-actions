@@ -17,6 +17,7 @@ type (
 	Page           = core.Page
 	OutputFilter   = core.OutputFilter
 	Runtime        = core.Runtime
+	QEMUInstance   = core.QEMUInstance
 	OutputWriter   = core.OutputWriter
 	GuestCommand   = core.GuestCommand
 	YAMLFormat     = core.YAMLFormat
@@ -48,6 +49,7 @@ var (
 	ConvertYAML              = core.ConvertYAML
 	NewJobGraph              = core.NewJobGraph
 	New                      = core.New
+	StartNativeQEMU          = core.StartNativeQEMU
 	NewRuntime               = core.NewRuntime
 	NewRuntimeWithProfiles   = core.NewRuntimeWithProfiles
 	LoadVMProfilesConfig     = core.LoadVMProfilesConfig
