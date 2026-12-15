@@ -52,14 +52,31 @@ steps:
 
 O campo `working_directory` é relativo ao workspace; caminhos absolutos e escapes do workspace são rejeitados na configuração. O script faz parte do snapshot, não é um arquivo arbitrário do host. A imagem/perfil precisa fornecer o interpretador e ferramentas necessários. O mesmo contrato vale para QEMU e Podman; o executor inicia os comandos exclusivamente no ambiente isolado, em sequência, preservando logs e códigos de retorno. Os artefatos de saída da compilação são distintos do snapshot de entrada e sua transferência entre Jobs exige contrato explícito.
 
+## Diretórios e artefatos de compilação/publicação
+
+Contrato alvo comum aos executores, com diretórios exclusivos por Action/Job/tentativa, provisionados pelo serviço:
+
+| Caminho no ambiente | Acesso | Finalidade |
+| --- | --- | --- |
+| `/source` | somente leitura | snapshot autorizado e scripts versionados |
+| `/workspace` | leitura/escrita | cópia de trabalho, compilação e testes |
+| `/artifacts/build` | leitura/escrita | binários, relatórios e saídas intermediárias selecionadas |
+| `/artifacts/publish` | leitura/escrita | material pronto para distribuição (.deb, .apk, arquivos compactados etc.) |
+
+QEMU/KVM pode usar VirtioFS (daemon e socket privados por exportação, suporte no guest); Podman utiliza bind mounts privados com permissões equivalentes. A cópia de trabalho é inicializada a partir do snapshot verificado. O administrador escolhe se o perfil permite compartilhamento; no modo sem compartilhamento, o executor transfere entrada e coleta saídas por transporte autenticado, mantendo os mesmos caminhos. Para código não confiável, preferir VM sem compartilhamento. O YAML nunca fornece caminhos absolutos do host, sockets ou montagens arbitrárias.
+
+Os diretórios de saída pertencem exclusivamente ao Job; não são o repositório de publicação definitivo. Ao terminar os comandos, o serviço recolhe somente arquivos regulares declarados, com limites administrativos de tamanho/quantidade, rejeitando escapes, links e arquivos especiais, calcula SHA256 e registra nome, tamanho, Job, revisão e resultado. O executor deve ser parado ou ter sua escrita revogada antes da validação final para evitar alterações concorrentes. O armazenamento final é controlado pelo serviço, fora do acesso de escrita do ambiente de execução; sua retenção é configurável. Saídas de falha podem ser retidas para diagnóstico, mas nunca promovidas a publicação. A transferência entre Jobs é explícita e somente de artefatos verificados; não há workspace compartilhado entre Jobs.
+
+O desenvolvedor define comandos individuais em `steps[].run` ou chama scripts versionados; pode separar compilação, testes e empacotamento em Steps. O perfil fornece shell, SDK e dependências (por exemplo, dpkg-deb ou Android SDK/Gradle). O GitMaster Actions prepara e registra artefatos, sem publicar automaticamente em repositórios externos. O GitMaster realiza a publicação efetiva após o gate de sucesso, mediante política e credenciais próprias; o Job não recebe credenciais do publicador. Assinatura de APK/pacote, quando necessária, deve usar processo autorizado e segredos isolados.
+
 ## Arquitetura e ciclo de vida
 
-GitMaster continua responsável pelo Git, SHA imutável, snapshot e publicação. GitMaster Actions mantém parser, DAG, fila, workers, logs e SQLite independente, selecionando um executor por Job elegível. Evoluir a interface Runtime existente para validação de perfil, provisionamento, readiness, transferência do snapshot, execução, cancelamento e limpeza; workspace e identidade são por instância, sem estado global mutável compartilhado.
+GitMaster continua responsável pelo Git, SHA imutável, snapshot e publicação. GitMaster Actions mantém parser, DAG, fila, workers, logs e SQLite independente, selecionando um executor por Job elegível. Evoluir a interface Runtime existente para validação de perfil, provisionamento, readiness, transferência do snapshot, preparação de diretórios, execução, coleta de artefatos, cancelamento e limpeza; workspace e identidade são por instância, sem estado global mutável compartilhado.
 
 1. Validar manifesto, dependências, catálogo e snapshot; persistir Action, Jobs e Commands antes do agendamento.
 2. Reservar recursos e persistir identidade/intenção de provisionamento de cada Job; provisionar ambiente descartável.
 3. Entregar cópia privada do snapshot verificado; executar Steps sequencialmente no mesmo ambiente do Job; capturar stdout, stderr, código de saída e falhas de infraestrutura.
-4. Jobs independentes podem executar em paralelo dentro de limites globais e por Action; dependentes aguardam sucesso. Não compartilham filesystem. Transferência de artefatos entre Jobs exige contrato explícito; não presumir que um binário criado em outro Job esteja disponível.
+4. Recolher e validar os artefatos declarados, revogando a escrita do ambiente antes da validação final; persistir manifesto e hashes. Jobs independentes podem executar em paralelo dentro de limites globais e por Action; dependentes aguardam sucesso. Não compartilham filesystem. Transferência de artefatos entre Jobs exige contrato explícito; não presumir que um binário criado em outro Job esteja disponível.
 5. Destruir somente recursos pertencentes ao Job, inclusive em cancelamento, timeout e restart; persistir resultado e cleanup. Não liberar publicação diante de falha, resultado ausente ou limpeza não confirmada. Não repetir comandos com efeitos colaterais automaticamente.
 
 ## QEMU/KVM direto
@@ -72,6 +89,8 @@ Perfis administrativos fixam imagem por digest, CPU, memória, limites de proces
 
 ## Migração e critérios de aceite
 
+- Validar mounts somente leitura e escrita isolada, modo sem compartilhamento, geração de .deb/.apk por comandos do desenvolvedor, manifesto SHA256, retenção, recuperação, rejeição de caminhos/links inseguros e bloqueio de publicação após falha.
+
 - Preservar v1 durante transição com caminho documentado de migração; não mudar silenciosamente a semântica de VM compartilhada antiga. Atualizar exemplos, catálogo, CLI, API e testes para v2.
 - Implementar adaptadores QEMU e Podman e seleção por Job; atualizar persistência com executor, perfil/digest, identidade e cleanup por Job. Incluir contexto de execução na validação idempotente e no gate de publicação.
 - Migrar GitMaster consumidor e código legacy antes de remover dependência Go, chamadas, opções e configurações InsulaVM; preservar histórico SQLite e documentação histórica identificada.
@@ -83,3 +102,5 @@ Perfis administrativos fixam imagem por digest, CPU, memória, limites de proces
 - [QEMU — opções de execução](https://www.qemu.org/docs/master/system/invocation.html)
 - [QEMU — qemu-img](https://www.qemu.org/docs/master/tools/qemu-img.html)
 - [Podman — run](https://docs.podman.io/en/latest/markdown/podman-run.1.html)
+- [VirtioFS — documentação do kernel Linux](https://docs.kernel.org/filesystems/virtiofs.html)
+- [QEMU — daemon VirtioFS](https://virtio-fs.gitlab.io/qemu/tools/virtiofsd.html)
