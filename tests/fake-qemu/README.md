@@ -4,7 +4,7 @@ Projeto de teste isolado no repositório, sem KVM, sem VM e sem imagem de sistem
 
 O executável substitui **qemu-img** e **qemu-system-x86_64** somente em um PATH privado do processo de teste. Os comandos QMP e QGA recebem JSON por sockets Unix, como nos protocolos reais. Nenhum comando guest é executado no host. O disco simulado contém apenas uma assinatura QCOW2 de quatro bytes e não pode ser usado com QEMU real.
 
-## Uso futuro (não configurado no CI)
+## Uso manual e CI
 
 A partir da raiz do repositório, em Linux:
 
@@ -40,4 +40,4 @@ O Guest Agent simula guest-sync, guest-sync-delimited, guest-ping, guest-exec, g
 
 Referências oficiais: [QMP](https://www.qemu.org/docs/master/interop/qmp-spec.html), [QGA](https://www.qemu.org/docs/master/interop/qemu-ga-ref.html). Homologação de boot, isolamento, KVM, montagem e funcionamento de imagens reais exige QEMU real posteriormente.
 
-Estado: código inicial, ainda não compilado ou executado nesta etapa; sem alteração nos workflows de CI.
+Integração: o pipeline Go executa `go test -race -count=1 ./...` via `tests/run.sh --mode unit`. `TestNativeQEMUWithFake` compila o simulador temporariamente, testa o provisionador real Go com perfis, argumentos, QMP, falhas e limpeza; `TestGuestAgentWireScenarios` testa o contrato simulado do QGA (ainda não o cliente de produção). O pipeline exige Linux amd64 para não ignorar a suíte nativa. Para executar somente esses casos: `go test -race -count=1 -v ./src ./tests/fake-qemu -run 'TestNativeQEMUWithFake|TestGuestAgentWireScenarios'`. Nenhuma imagem ou KVM é exigida.

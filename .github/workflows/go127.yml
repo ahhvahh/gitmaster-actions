@@ -26,7 +26,9 @@ jobs:
           go-version: '1.27.4'
           cache: true
           cache-dependency-path: go.sum
-      - name: Unit tests, race detector and static analysis
+      - name: Unit tests, Fake QEMU, race detector and static analysis
+        env:
+          GITMASTER_REQUIRE_FAKE_QEMU: '1'
         run: bash tests/run.sh --mode unit
       - name: Confirm project-named binary
         run: test -x tests/bin/gitmaster-actions
