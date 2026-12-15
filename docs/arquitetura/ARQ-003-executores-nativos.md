@@ -35,6 +35,23 @@ jobs:
 - `docker`: extensão prevista para uso do Docker Engine propriamente dito caso necessário; não confundir compatibilidade de imagens OCI com um backend Docker já implementado. O primeiro escopo contempla QEMU e Podman; a interface não deve impedir um adaptador Docker.
 - Tipo de executor obrigatório no novo contrato. Perfil incompatível, executor ausente/desabilitado ou recurso indisponível deve falhar de forma explícita, sem executar no host nem trocar silenciosamente de runtime. A política administrativa pode restringir containers a código confiável.
 
+## Material de compilação e comandos
+
+O GitMaster deve obter o conteúdo autorizado do repositório e o YAML do mesmo SHA imutável, montar um snapshot ZIP (ou TAR.GZ compatível), incluindo os scripts versionados necessários, e fornecer o pacote ao GitMaster Actions. O SHA256 do pacote e do YAML são registrados antes da execução. Não usar o estado mutável da working tree nem buscar scripts de outra revisão implicitamente.
+
+Cada Job recebe sua própria cópia do pacote no workspace da VM ou container. Cada Step pode declarar `run` com comandos inline ou invocar um script do repositório por caminho relativo, por exemplo:
+
+```yaml
+steps:
+  - name: Compilar
+    run: bash ./scripts/build.sh
+  - name: Testar
+    working_directory: src
+    run: go test ./...
+```
+
+O campo `working_directory` é relativo ao workspace; caminhos absolutos e escapes do workspace são rejeitados na configuração. O script faz parte do snapshot, não é um arquivo arbitrário do host. A imagem/perfil precisa fornecer o interpretador e ferramentas necessários. O mesmo contrato vale para QEMU e Podman; o executor inicia os comandos exclusivamente no ambiente isolado, em sequência, preservando logs e códigos de retorno. Os artefatos de saída da compilação são distintos do snapshot de entrada e sua transferência entre Jobs exige contrato explícito.
+
 ## Arquitetura e ciclo de vida
 
 GitMaster continua responsável pelo Git, SHA imutável, snapshot e publicação. GitMaster Actions mantém parser, DAG, fila, workers, logs e SQLite independente, selecionando um executor por Job elegível. Evoluir a interface Runtime existente para validação de perfil, provisionamento, readiness, transferência do snapshot, execução, cancelamento e limpeza; workspace e identidade são por instância, sem estado global mutável compartilhado.
