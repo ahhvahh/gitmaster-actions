@@ -3,7 +3,52 @@
 
 # CONTR-003 — YAML de workflow GitMaster
 
-## Objetivo
+> **Transição de contrato:** o YAML v1 abaixo ainda corresponde ao parser existente. O v2 proposto em [ARQ-003](../arquitetura/ARQ-003-executores-nativos.md) atribui executor e perfil a cada Job (QEMU/KVM ou Podman); a escolha pertence ao desenvolvedor, sujeita aos perfis autorizados. Não está implementado ainda.
+
+## Contrato v2 proposto — comandos e artefatos por Job
+
+O desenvolvedor escolhe `executor` e `profile` por Job. Cada item de `steps` contém um comando `run` (inline ou chamada de script relativo ao workspace), executado sequencialmente no ambiente escolhido. Cada comando registra stdout, stderr, exit code e status; falha interrompe os Steps seguintes, salvo tolerância explicitamente permitida pelo contrato. `working_directory` é relativo a /workspace, que recebe uma cópia privada do snapshot.
+
+Exemplo ilustrativo (não aceito ainda pelo parser v1; perfis e scripts precisam existir):
+
+```yaml
+version: 2
+name: build-and-package
+jobs:
+  debian:
+    executor: qemu
+    profile: debian13-kvm
+    steps:
+      - name: Compilar
+        run: go build -o /artifacts/build/app ./cmd/app
+      - name: Testar
+        run: go test ./...
+      - name: Empacotar
+        run: bash ./scripts/package-deb.sh /artifacts/publish/app.deb
+    artifacts:
+      build: [app]
+      publish: [app.deb]
+  android:
+    executor: podman
+    profile: android-sdk
+    steps:
+      - name: Testar
+        run: ./gradlew test
+      - name: Gerar APK
+        run: ./gradlew assembleRelease
+      - name: Preparar publicação
+        run: cp app/build/outputs/apk/release/app-release.apk /artifacts/publish/app.apk
+    artifacts:
+      publish: [app.apk]
+```
+
+- `artifacts.build` e `artifacts.publish` são listas opcionais de caminhos relativos de arquivos regulares dentro das respectivas pastas /artifacts/build e /artifacts/publish. Nesta proposta não há glob; rejeitar caminhos absolutos, escapes, duplicatas e links. Arquivo declarado ausente em Job bem-sucedido impede sua aprovação. Limites de tamanho e quantidade são administrativos.
+- /source é somente leitura; /workspace e as duas pastas de artefatos são exclusivos do Job. O perfil administrativo decide VirtioFS, bind mount ou transferência sem montagem; o YAML não autoriza acesso a caminhos do host.
+- O serviço valida, calcula SHA256 e persiste o manifesto antes de disponibilizar os artefatos. `needs` ordena Jobs, mas não copia automaticamente artefatos; o contrato de consumo explícito entre Jobs será definido separadamente.
+- `publish` classifica material destinado à publicação, não executa upload nem fornece credenciais ao Job. A publicação real é responsabilidade do GitMaster após validação bem-sucedida e política de autorização. Em caso de falha, saídas retidas são apenas diagnósticas.
+- Os nomes dos campos e as regras acima são proposta para implementação v2; não representam funcionalidades existentes.
+
+## Objetivo (v1 legado)
 
 Executar uma Action por workflow e uma VM por Action. A API `SubmitYAML` exige `FormatGitMasterV1`; **não** detecta ou converte automaticamente o manifesto `action-v1` da CLI. O consumidor lê o YAML no commit SHA, prepara o snapshot ZIP (TAR.GZ permanece compatível) e informa origem/branch/evento. O InsulaVM só recebe comandos na VM.
 

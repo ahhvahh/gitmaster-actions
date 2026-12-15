@@ -163,6 +163,8 @@ Foram adicionados **cinco workflows YAML** em [`examples/workflow/`](examples/wo
 # Validação prévia dos YAMLs, sem KVM
 bash tests/run-vm-examples.sh --dry-run
 
+> **Direção aprovada (14/12/2026):** a arquitetura alvo utiliza QEMU/KVM diretamente ou containers OCI via Podman, escolhidos pelo desenvolvedor por Job; Docker Engine é uma extensão prevista. InsulaVM será removido após migração. O texto abaixo descreve a implementação legada ainda existente, não a direção de novas funcionalidades. Consulte [ARQ-003](docs/arquitetura/ARQ-003-executores-nativos.md).
+
 # Listar casos
 bash tests/run-vm-examples.sh --list
 

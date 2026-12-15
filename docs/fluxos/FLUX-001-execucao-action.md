@@ -3,9 +3,21 @@
 
 # FLUX-001 — Executar uma Action na VM isolada
 
+> **Fluxo alvo:** [ARQ-003](../arquitetura/ARQ-003-executores-nativos.md) substitui a VM por Action pelo ambiente descartável por Job selecionado no YAML. A sequência abaixo é histórica durante a migração e permanece como referência do código legado.
+
 **Estado:** implementado em `SubmitYAML`/`runSubmittedAction` com testes simulados. O teste real em KVM/Libvirt não foi realizado.
 
-## Entradas
+## Fluxo alvo v2 — compilação, testes e material de publicação
+
+1. Receber snapshot e YAML da revisão autorizada, validar hashes, dependências, perfis e declarações de artefatos.
+2. Provisionar VM QEMU/KVM ou container Podman descartável por Job; preparar /source somente leitura, /workspace gravável e /artifacts/build e /artifacts/publish exclusivos. Usar compartilhamento autorizado pelo perfil ou transferência sem compartilhamento.
+3. Executar cada Step do YAML no ambiente, incluindo comandos individuais, scripts de build, testes e empacotamento; persistir logs e códigos de retorno.
+4. Encerrar a escrita do ambiente; coletar saídas declaradas, verificar limites, caminhos, tipo de arquivo e SHA256, armazenar manifesto e material em área controlada pelo serviço. Não executar scripts de publicação no host.
+5. Limpar VM/container e mounts temporários, persistir resultado e cleanup. O GitMaster pode recuperar o material verificado (por exemplo .deb e .apk) e publicar somente após gate de sucesso e autorização. Falhas ou limpeza não confirmada bloqueiam publicação.
+
+O contrato detalhado está em [CONTR-003](../contratos/CONTR-003-gitmaster-workflow.md) e [ARQ-003](../arquitetura/ARQ-003-executores-nativos.md). Este fluxo ainda não foi implementado.
+
+## Entradas do fluxo legado
 
 - `SubmitRequest`: YAML `[]byte`, formato explícito, origem opcional e TAR.GZ autorizado opcional.
 - `Options`: caminhos administrativos de `actions.db`, configuração InsulaVM, workers, scripts de bootstrap confiáveis e imagens.

@@ -3,6 +3,8 @@
 
 # Documentação — GitMaster Actions
 
+> **Arquitetura alvo:** [ARQ-003 — QEMU/KVM e containers OCI por Job](arquitetura/ARQ-003-executores-nativos.md) é a decisão vigente para evolução. O catálogo abaixo documenta o código ainda existente durante a migração.
+
 Fontes canônicas, vinculadas ao código Go e aos testes. Os documentos em `migracao/gitmaster/` são **referências históricas**; não descrevem automaticamente o estado do executor atual.
 
 | Documento | Fonte de verdade |
