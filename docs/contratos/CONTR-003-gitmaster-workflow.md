@@ -3,6 +3,8 @@
 
 # CONTR-003 — YAML de workflow GitMaster
 
+> **Transição de contrato:** o YAML v1 abaixo ainda corresponde ao parser existente. O v2 proposto em [ARQ-003](../arquitetura/ARQ-003-executores-nativos.md) atribui executor e perfil a cada Job (QEMU/KVM ou Podman); a escolha pertence ao desenvolvedor, sujeita aos perfis autorizados. Não está implementado ainda.
+
 ## Objetivo
 
 Executar uma Action por workflow e uma VM por Action. A API `SubmitYAML` exige `FormatGitMasterV1`; **não** detecta ou converte automaticamente o manifesto `action-v1` da CLI. O consumidor lê o YAML no commit SHA, prepara o snapshot ZIP (TAR.GZ permanece compatível) e informa origem/branch/evento. O InsulaVM só recebe comandos na VM.

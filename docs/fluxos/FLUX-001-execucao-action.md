@@ -3,6 +3,8 @@
 
 # FLUX-001 — Executar uma Action na VM isolada
 
+> **Fluxo alvo:** [ARQ-003](../arquitetura/ARQ-003-executores-nativos.md) substitui a VM por Action pelo ambiente descartável por Job selecionado no YAML. A sequência abaixo é histórica durante a migração e permanece como referência do código legado.
+
 **Estado:** implementado em `SubmitYAML`/`runSubmittedAction` com testes simulados. O teste real em KVM/Libvirt não foi realizado.
 
 ## Entradas

@@ -3,6 +3,8 @@
 
 # ARQ-001 — Executor de Actions
 
+> **Substituição aprovada:** [ARQ-003](ARQ-003-executores-nativos.md) define o executor nativo QEMU/KVM e Podman por Job, sem InsulaVM. O restante deste documento registra o comportamento legado até a migração e não deve orientar novos executores.
+
 **Estado:** executor Go implementado com armazenamento SQLite exclusivo; a execução em KVM/Libvirt real ainda depende de teste autorizado. O suporte nativo a streams binários separados não é disponibilizado por `ExecVM` na versão fixada do InsulaVM.
 
 ## Contexto e componentes
